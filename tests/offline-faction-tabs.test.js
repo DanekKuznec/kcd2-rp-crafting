@@ -45,6 +45,6 @@ test("Экспорт и импорт данных включают офлайн 
   assert.match(sklad,/addEventListener\("forge-offline-orders-imported"/);
 });
 test("Версии кэша обновлены", () => {
-  assert.match(index,/app\.js\?v=20261119c/);
+  assert.match(index,/app\.js\?v=20261203a/);
   assert.match(index,/sklad\.js\?v=20261119c/);
 });
