@@ -157,6 +157,7 @@ def main():
         signature=(i["s"],i["l"],i.get("b",0),tuple(sorted(i.get("r",{}).items())))
         wa_signatures.setdefault(signature,[]).append(i["id"])
     wa_missing=collections.defaultdict(list)
+    wa_unique_matches=collections.Counter(); wa_ambiguous=collections.Counter()
     for recipe in recipes:
         sec, en = recipe["sec"], recipe["en"]
         unresolved=[k for k in recipe["r"] if k.startswith("UNMAPPED_WIKI:")]
@@ -171,6 +172,10 @@ def main():
             signature=(sec,recipe["l"],recipe["b"],tuple(sorted(recipe["r"].items())))
             if signature not in wa_signatures:
                 wa_missing[sec].append(en)
+            elif len(wa_signatures[signature]) == 1:
+                wa_unique_matches[sec]+=1
+            else:
+                wa_ambiguous[sec]+=1
         if len(candidates)!=1:
             signature=(sec,recipe["l"],recipe["b"],tuple(sorted(recipe["r"].items())))
             # Armour and weapons had Russian names from game screenshots. Only
@@ -236,7 +241,7 @@ def main():
     for i in D["items"]:
         for key in i.get("r",{}):
             if key not in valid:raise ValueError(f"Unrecognised key {key} in {i['id']}")
-    report={"source":URL,"fetched_date":"2026-11-27","wiki_recipes":len(recipes),
+    report={"source":URL,"fetched_date":datetime.datetime.now(datetime.timezone.utc).date().isoformat(),"wiki_recipes":len(recipes),
             "wiki_counts":dict(collections.Counter(x["sec"] for x in recipes)),
             "original_items":len(json.loads(source[start:end])["items"]),
             "updated":dict(updated),"unchanged":dict(same),"added":dict(added),
@@ -251,6 +256,7 @@ def main():
     print("UNMAPPED_MATERIALS",json.dumps(dict(collections.Counter(y for x in skipped for y in x.get("ingredients",[]))),ensure_ascii=False))
     print("SKIPPED_TAILORING",json.dumps([x for x in skipped if x["craft"]=="t"][:50],ensure_ascii=False))
     print("UNMATCHED_SAMPLE",json.dumps(skipped[:20],ensure_ascii=False))
+    print("WA_SIGNATURE_CHECK",json.dumps({"unique_matches":dict(wa_unique_matches),"ambiguous":dict(wa_ambiguous)},ensure_ascii=False))
     print("WA_MISSING_SIGNATURES",json.dumps({k:{"count":len(v),"names":v[:90]} for k,v in wa_missing.items()},ensure_ascii=False))
     print("UPDATED_SAMPLE",json.dumps(details[:6],ensure_ascii=False))
     if args.apply and (new_items or details):
