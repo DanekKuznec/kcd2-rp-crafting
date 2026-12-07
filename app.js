@@ -44,6 +44,7 @@ const MAINRAW = [
 const DEF = { markup: 120, mk_leather: 6, mk_pad: 9 };
 DATA.raw.forEach(([k, , v]) => (DEF[k] = v));
 const ITEMS = DATA.items,
+  CATALOG = ITEMS.filter(i => !i.archived),
   BYID = Object.fromEntries(ITEMS.map(i => [i.id, i]));
 const KEY = "forge-ledger-v4";
 const newOrder = name => ({
@@ -890,7 +891,7 @@ if (!SECNAME[sec]) sec = "a";
 function renderCatalogNav() {
   renderPrices();
   secs.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.s === sec)));
-  const its = ITEMS.filter(i => i.s === sec),
+  const its = CATALOG.filter(i => i.s === sec),
     LV = [...new Set(its.map(i => i.l))].sort((a, b) => a - b);
   tabs.innerHTML = [["all", "Все"], ...LV.map(l => [String(l), l + " ур."])]
     .map(([v, t]) => `<button class="tab" type="button" data-v="${v}">${t}</button>`)
@@ -943,6 +944,9 @@ function noPrice(i) {
   return [...out];
 }
 const tb = document.getElementById("tb");
+function nobleMark(i) {
+  return i.noble === true ? '<span style="color:#d4af37;font-weight:900;margin-left:5px" title="Панское снаряжение" aria-label="Панское снаряжение">●</span>' : "";
+}
 function renderTable() {
   tabs.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === tab)));
   cats.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.c === cat)));
@@ -967,7 +971,7 @@ function renderTable() {
   dsortEl
     .querySelectorAll(".tab")
     .forEach(b => b.setAttribute("aria-pressed", String(b.dataset.d === dsort)));
-  let list = ITEMS.filter(match);
+  let list = CATALOG.filter(match);
   const flat = dsort !== "" && cat !== "all";
   if (dsort !== "") {
     const gk = i => (flat ? i.c : i.l + "|" + i.c),
@@ -994,7 +998,7 @@ function renderTable() {
     const c = cost(i),
       id = esc(i.id),
       np = noPrice(i);
-    h += `<tr class="${q[i.id] ? "picked" : ""}"${i.fx || (FIELDS[i.s] && i.c !== "Материалы" && i.c !== "Детали") ? ` data-tip="${id}"` : ""}><td>${icon(i)}</td><td class="name"><div class="ru" style="font-size:14.5px;color:var(--ink)">${esc(i.n)}</div>${flat ? `<div class="flag">${i.l} ур.</div>` : ""}${i.note ? `<div class="flag">${esc(i.note)}</div>` : ""}${np.length ? `<div class="noprice" title="Впиши цену в блоке цен справа, иначе себестоимость занижена">⚠ нет цены: ${esc(np.map(k => NAME[k].toLowerCase()).join(", "))}</div>` : ""}</td>
+    h += `<tr class="${q[i.id] ? "picked" : ""}"${i.fx || (FIELDS[i.s] && i.c !== "Материалы" && i.c !== "Детали") ? ` data-tip="${id}"` : ""}><td>${icon(i)}</td><td class="name"><div class="ru" style="font-size:14.5px;color:var(--ink)">${esc(i.n)}${nobleMark(i)}</div>${flat ? `<div class="flag">${i.l} ур.</div>` : ""}${i.note ? `<div class="flag">${esc(i.note)}</div>` : ""}${np.length ? `<div class="noprice" title="Впиши цену в блоке цен справа, иначе себестоимость занижена">⚠ нет цены: ${esc(np.map(k => NAME[k].toLowerCase()).join(", "))}</div>` : ""}</td>
       <td class="comp">${compText(i)}</td><td class="num res">${i.m ? "<b>" + MAT[i.m].out + "</b>" : i.o ? "<b>" + i.o + "</b>" : "1"}</td>      <td class="num cost${np.length ? " warn" : ""}">${np.length ? (c > 0 ? "от " + fmt(c, i.m || i.o ? 1 : 0) : "?") : fmt(c, i.m || i.o ? 1 : 0)}</td><td class="num sell">${np.length ? (c > 0 ? "от " + fmt(c * (1 + P.markup / 100), i.m || i.o ? 1 : 0) : "?") : fmt(c * (1 + P.markup / 100), i.m || i.o ? 1 : 0)}</td>
       <td><div class="qcell"><input class="qty" data-k="${id}" type="number" min="0" step="1" value="${q[i.id] || ""}" aria-label="Количество: ${esc(i.n)}"><button class="add" type="button" data-k="${id}" aria-label="Добавить: ${esc(i.n)}">+</button></div></td></tr>`;
   });
