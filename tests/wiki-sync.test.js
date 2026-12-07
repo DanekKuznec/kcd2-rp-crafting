@@ -41,5 +41,5 @@ test("для новых рецептов есть уровень, категор
 });
 test("основная страница запрашивает обновлённые данные",()=>{
   const html=fs.readFileSync("index.html","utf8");
-  assert.match(html,/data\.js\?v=20261127a/);
+  assert.match(html,/data\.js\?v=20261207b/);
 });
