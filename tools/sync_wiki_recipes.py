@@ -250,7 +250,7 @@ def main():
             "changes":details}
     # A read-only audit must not overwrite the historical application report.
     if args.apply and (new_items or details):
-        Path("data/wiki_sync_report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf8")
+        Path("data/wiki_sync_report_current.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf8")
     print("RESULT",json.dumps({k:v for k,v in report.items() if k not in ("changes","skipped")},ensure_ascii=False))
     print("SKIPPED_SUMMARY",json.dumps({str(k):v for k,v in collections.Counter((x["craft"],x["reason"]) for x in skipped).items()},ensure_ascii=False))
     print("UNMAPPED_MATERIALS",json.dumps(dict(collections.Counter(y for x in skipped for y in x.get("ingredients",[]))),ensure_ascii=False))
