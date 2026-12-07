@@ -119,8 +119,8 @@ def parse():
             recipes.append({"sec":sec,"en":name,"l":level,"r":ingredients,"b":fee,
                             "o":out,"var":int(variants.group(1)) if variants else 0,
                             "kind":fields.get("Kind").get_text(" ",strip=True) if fields.get("Kind") else ""})
-    if len(recipes) != 1276:
-        raise ValueError(f"Expected 1276 confirmed wiki table rows, received {len(recipes)}. Stop - source changed.")
+    if len(recipes) < 1000:
+        raise ValueError(f"Слишком мало рецептов на вики: {len(recipes)}; возможно, структура страницы изменилась.")
     return recipes
 
 def main():
@@ -128,6 +128,8 @@ def main():
     ap.add_argument("--apply",action="store_true")
     args=ap.parse_args()
     recipes=parse()
+    print("WIKI_L10_NO_MET",json.dumps([{"sec":x["sec"],"name":x["en"],"ingredients":x["r"]} for x in recipes if x["sec"] in ("w","a") and x["l"]==10 and "met" not in x["r"]],ensure_ascii=False))
+    print("WIKI_PAN_LEGS_OR_ST_GEORGE",json.dumps([x for x in recipes if x["sec"] in ("w","a") and ("george" in norm(x["en"]) or "lord" in norm(x["en"]) and "leg" in norm(x["en"]))],ensure_ascii=False))
     source=Path("data.js").read_text(encoding="utf8")
     start=source.index("=")+1
     end=source.rstrip().rindex(";")
@@ -148,6 +150,23 @@ def main():
             if label:
                 arr=existing.setdefault((item["s"],norm(label)),[])
                 if not any(v["id"]==item["id"] for v in arr):arr.append(item)
+    wiki_names=collections.defaultdict(set)
+    for recipe in recipes:
+        wiki_names[recipe["sec"]].add(norm(recipe["en"]))
+    out_of_wiki=[]
+    for item in D["items"]:
+        if item.get("en") and norm(item["en"]) not in wiki_names[item["s"]]:
+            out_of_wiki.append({"id":item["id"],"en":item["en"],"craft":item["s"],"level":item["l"]})
+    print("OUT_OF_WIKI",json.dumps(out_of_wiki,ensure_ascii=False))
+    # Removed from the official current catalog; preserve recipes for older orders.
+    # Other Russian-name entries are not archived until a verified bilingual mapping exists.
+    archived=[]
+    for item in D["items"]:
+        eng=norm(item.get("en",""))
+        if ("silver lys" in eng or eng=="fine lantern") and eng not in wiki_names[item["s"]]:
+            archived.append(item["id"])
+            if args.apply: item["archived"]=True
+    print("ARCHIVED_FROM_CATALOG",json.dumps(archived,ensure_ascii=False))
     updated=collections.Counter(); same=collections.Counter(); added=collections.Counter()
     skipped=[]; details=[]; new_items=[]
     wa_signatures={}
@@ -157,6 +176,7 @@ def main():
         signature=(i["s"],i["l"],i.get("b",0),tuple(sorted(i.get("r",{}).items())))
         wa_signatures.setdefault(signature,[]).append(i["id"])
     wa_missing=collections.defaultdict(list)
+    wa_unique_matches=collections.Counter(); wa_ambiguous=collections.Counter()
     for recipe in recipes:
         sec, en = recipe["sec"], recipe["en"]
         unresolved=[k for k in recipe["r"] if k.startswith("UNMAPPED_WIKI:")]
@@ -171,6 +191,10 @@ def main():
             signature=(sec,recipe["l"],recipe["b"],tuple(sorted(recipe["r"].items())))
             if signature not in wa_signatures:
                 wa_missing[sec].append(en)
+            elif len(wa_signatures[signature]) == 1:
+                wa_unique_matches[sec]+=1
+            else:
+                wa_ambiguous[sec]+=1
         if len(candidates)!=1:
             signature=(sec,recipe["l"],recipe["b"],tuple(sorted(recipe["r"].items())))
             # Armour and weapons had Russian names from game screenshots. Only
@@ -236,21 +260,23 @@ def main():
     for i in D["items"]:
         for key in i.get("r",{}):
             if key not in valid:raise ValueError(f"Unrecognised key {key} in {i['id']}")
-    report={"source":URL,"fetched_date":"2026-11-27","wiki_recipes":len(recipes),
+    report={"source":URL,"fetched_date":datetime.datetime.now(datetime.timezone.utc).date().isoformat(),"wiki_recipes":len(recipes),
             "wiki_counts":dict(collections.Counter(x["sec"] for x in recipes)),
             "original_items":len(json.loads(source[start:end])["items"]),
             "updated":dict(updated),"unchanged":dict(same),"added":dict(added),
             "new_materials_without_prices":[{"key":k,"name":label} for k,label in DYES.values() if k not in {r[0] for r in json.loads(source[start:end])["raw"]}],
+            "archived_count":len(archived),"archived_ids":archived,
             "skipped_count":len(skipped),"skipped":skipped,
             "changes":details}
     # A read-only audit must not overwrite the historical application report.
     if args.apply and (new_items or details):
-        Path("data/wiki_sync_report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf8")
+        Path("data/wiki_sync_report_current.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf8")
     print("RESULT",json.dumps({k:v for k,v in report.items() if k not in ("changes","skipped")},ensure_ascii=False))
     print("SKIPPED_SUMMARY",json.dumps({str(k):v for k,v in collections.Counter((x["craft"],x["reason"]) for x in skipped).items()},ensure_ascii=False))
     print("UNMAPPED_MATERIALS",json.dumps(dict(collections.Counter(y for x in skipped for y in x.get("ingredients",[]))),ensure_ascii=False))
     print("SKIPPED_TAILORING",json.dumps([x for x in skipped if x["craft"]=="t"][:50],ensure_ascii=False))
     print("UNMATCHED_SAMPLE",json.dumps(skipped[:20],ensure_ascii=False))
+    print("WA_SIGNATURE_CHECK",json.dumps({"unique_matches":dict(wa_unique_matches),"ambiguous":dict(wa_ambiguous)},ensure_ascii=False))
     print("WA_MISSING_SIGNATURES",json.dumps({k:{"count":len(v),"names":v[:90]} for k,v in wa_missing.items()},ensure_ascii=False))
     print("UPDATED_SAMPLE",json.dumps(details[:6],ensure_ascii=False))
     if args.apply and (new_items or details):
