@@ -156,6 +156,15 @@ def main():
         if item.get("en") and norm(item["en"]) not in wiki_names[item["s"]]:
             out_of_wiki.append({"id":item["id"],"en":item["en"],"craft":item["s"],"level":item["l"]})
     print("OUT_OF_WIKI",json.dumps(out_of_wiki,ensure_ascii=False))
+    # Removed from the official current catalog; preserve recipes for older orders.
+    # Other Russian-name entries are not archived until a verified bilingual mapping exists.
+    archived=[]
+    for item in D["items"]:
+        eng=norm(item.get("en",""))
+        if ("silver lys" in eng or eng=="fine lantern") and eng not in wiki_names[item["s"]]:
+            archived.append(item["id"])
+            if args.apply: item["archived"]=True
+    print("ARCHIVED_FROM_CATALOG",json.dumps(archived,ensure_ascii=False))
     updated=collections.Counter(); same=collections.Counter(); added=collections.Counter()
     skipped=[]; details=[]; new_items=[]
     wa_signatures={}
@@ -254,6 +263,7 @@ def main():
             "original_items":len(json.loads(source[start:end])["items"]),
             "updated":dict(updated),"unchanged":dict(same),"added":dict(added),
             "new_materials_without_prices":[{"key":k,"name":label} for k,label in DYES.values() if k not in {r[0] for r in json.loads(source[start:end])["raw"]}],
+            "archived_count":len(archived),"archived_ids":archived,
             "skipped_count":len(skipped),"skipped":skipped,
             "changes":details}
     # A read-only audit must not overwrite the historical application report.
