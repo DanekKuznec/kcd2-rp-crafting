@@ -44,7 +44,7 @@ const MAINRAW = [
 const DEF = { markup: 120, mk_leather: 6, mk_pad: 9 };
 DATA.raw.forEach(([k, , v]) => (DEF[k] = v));
 const ITEMS = DATA.items,
-  CATALOG = ITEMS.filter(i => !i.archived),
+  CATALOG = ITEMS.filter(i => !i.archived && !(/^(a|t):Silver Lys /i.test(i.id))),
   BYID = Object.fromEntries(ITEMS.map(i => [i.id, i]));
 const KEY = "forge-ledger-v4";
 const newOrder = name => ({
