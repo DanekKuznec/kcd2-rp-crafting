@@ -128,6 +128,8 @@ def main():
     ap.add_argument("--apply",action="store_true")
     args=ap.parse_args()
     recipes=parse()
+    print("WIKI_L10_NO_MET",json.dumps([{"sec":x["sec"],"name":x["en"],"ingredients":x["r"]} for x in recipes if x["sec"] in ("w","a") and x["l"]==10 and "met" not in x["r"]],ensure_ascii=False))
+    print("WIKI_PAN_LEGS_OR_ST_GEORGE",json.dumps([x for x in recipes if x["sec"] in ("w","a") and ("george" in norm(x["en"]) or "lord" in norm(x["en"]) and "leg" in norm(x["en"]))],ensure_ascii=False))
     source=Path("data.js").read_text(encoding="utf8")
     start=source.index("=")+1
     end=source.rstrip().rindex(";")
