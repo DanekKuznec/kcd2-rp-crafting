@@ -148,6 +148,14 @@ def main():
             if label:
                 arr=existing.setdefault((item["s"],norm(label)),[])
                 if not any(v["id"]==item["id"] for v in arr):arr.append(item)
+    wiki_names=collections.defaultdict(set)
+    for recipe in recipes:
+        wiki_names[recipe["sec"]].add(norm(recipe["en"]))
+    out_of_wiki=[]
+    for item in D["items"]:
+        if item.get("en") and norm(item["en"]) not in wiki_names[item["s"]]:
+            out_of_wiki.append({"id":item["id"],"en":item["en"],"craft":item["s"],"level":item["l"]})
+    print("OUT_OF_WIKI",json.dumps(out_of_wiki,ensure_ascii=False))
     updated=collections.Counter(); same=collections.Counter(); added=collections.Counter()
     skipped=[]; details=[]; new_items=[]
     wa_signatures={}
