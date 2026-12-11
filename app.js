@@ -43,8 +43,11 @@ const MAINRAW = [
 ];
 const DEF = { markup: 120, mk_leather: 6, mk_pad: 9 };
 DATA.raw.forEach(([k, , v]) => (DEF[k] = v));
+// Latest official changelog (2026-12-10) supersedes the older wiki level.
+const polehammer = DATA.items.find(i => i.id === 'w:Rose Knights Polehammer');
+if (polehammer) { polehammer.l = 10; polehammer.note = 'Уровень 10 — обновление 10.12.2026; состав по Wiki, требует повторной сверки'; }
 const ITEMS = DATA.items,
-  CATALOG = ITEMS.filter(i => !i.archived && !(/^(a|t):Silver Lys /i.test(i.id))),
+  CATALOG = ITEMS.filter(i => !i.archived),
   BYID = Object.fromEntries(ITEMS.map(i => [i.id, i]));
 const KEY = "forge-ledger-v4";
 const newOrder = name => ({
